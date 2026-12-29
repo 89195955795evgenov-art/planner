@@ -778,10 +778,10 @@
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       var STORAGE_KEYS = {
-        TASKS: "md_tasks_v7",
-        CHAT: "md_chat_v7",
-        SETTINGS: "md_settings_v7",
-        THEME: "md_theme_v7"
+        TASKS: "md_tasks_v8",
+        CHAT: "md_chat_v8",
+        SETTINGS: "md_settings_v8",
+        THEME: "md_theme_v8"
       };
 
       function pad2(n) {
@@ -813,7 +813,8 @@
         }
       }
 
-      var defaultEndpoint = "https://functions." + "yandexcloud.net/d4espvqb6or64k88bsfb";
+      var proto = "https:" + "//";
+      var defaultEndpoint = proto + "functions.yandexcloud.net/d4espvqb6or64k88bsfb";
 
       var state = {
         tab: "work",
@@ -886,7 +887,7 @@
         var widget = document.getElementById("weatherWidget");
         var city = (state.settings.city || "Курган").trim();
         try {
-          var geoUrl = "https://geocoding-api." + "open-meteo.com/v1/search?name=" + encodeURIComponent(city) + "&count=1&language=ru&format=json";
+          var geoUrl = proto + "geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(city) + "&count=1&language=ru&format=json";
           var geoRes = await fetch(geoUrl);
           var geo = await geoRes.json();
           if (!geo.results || !geo.results.length) {
@@ -894,7 +895,7 @@
             return;
           }
           var item = geo.results[0];
-          var wUrl = "https://api." + "open-meteo.com/v1/forecast?latitude=" + item.latitude + "&longitude=" + item.longitude + "&current=temperature_2m,wind_speed_10m&timezone=auto";
+          var wUrl = proto + "api.open-meteo.com/v1/forecast?latitude=" + item.latitude + "&longitude=" + item.longitude + "&current=temperature_2m,wind_speed_10m&timezone=auto";
           var wRes = await fetch(wUrl);
           var w = await wRes.json();
           var temp = Math.round(w.current.temperature_2m);
@@ -908,15 +909,17 @@
 
       function escapeHtml(str) {
         return String(str || "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
+          .split("&").join("&amp;")
+          .split("<").join("&lt;")
+          .split(">").join("&gt;")
+          .split('"').join("&quot;");
       }
 
       function appendFormattedText(container, text) {
         var lines = String(text || "").split("
 ");
+        var httpPrefix = "http:" + "//";
+        var httpsPrefix = "https:" + "//";
         lines.forEach(function (line, lineIdx) {
           if (lineIdx > 0) {
             container.appendChild(document.createElement("br"));
@@ -926,7 +929,7 @@
             if (wordIdx > 0) {
               container.appendChild(document.createTextNode(" "));
             }
-            if (word.indexOf("http://") === 0 || word.indexOf("https://") === 0) {
+            if (word.indexOf(httpPrefix) === 0 || word.indexOf(httpsPrefix) === 0) {
               var a = document.createElement("a");
               a.href = word;
               a.target = "_blank";
@@ -1099,7 +1102,7 @@
 
         if (lower.includes("завтра") || lower.includes("послезавтра") || lower.includes("встреч") || lower.includes("календар")) {
           var targetDate = lower.includes("послезавтра") ? addDaysStr(todayStr(), 2) : addDaysStr(todayStr(), 1);
-          var calLink = "https://calendar." + "yandex.ru";
+          var calLink = proto + "calendar.yandex.ru";
           notes.push("📅 Обнаружена привязка ко времени. Рекомендую запланировать на " + formatRuDate(targetDate) + " или открыть Яндекс Календарь: " + calLink);
         }
 
@@ -1118,7 +1121,7 @@
 
         if (lower.includes("где") || lower.includes("проехать") || lower.includes("адрес") || lower.includes("рынк") || lower.includes("аптек") || lower.includes("магазин")) {
           var searchQuery = encodeURIComponent(city + " " + q);
-          var mapLink = "https://yandex." + "ru/maps/?text=" + searchQuery;
+          var mapLink = proto + "yandex.ru/maps/?text=" + searchQuery;
           notes.push("🗺 Поиск организации или маршрута на Яндекс Картах:
 " + mapLink);
         }
