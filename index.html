@@ -778,10 +778,10 @@
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       var STORAGE_KEYS = {
-        TASKS: "md_tasks_v5",
-        CHAT: "md_chat_v5",
-        SETTINGS: "md_settings_v5",
-        THEME: "md_theme_v5"
+        TASKS: "md_tasks_v6",
+        CHAT: "md_chat_v6",
+        SETTINGS: "md_settings_v6",
+        THEME: "md_theme_v6"
       };
 
       function pad2(n) {
@@ -916,10 +916,12 @@
 
       function formatMessageText(str) {
         var escaped = escapeHtml(str);
-        var urlPattern = new RegExp("(https?:\/\/[^\s<]+)", "g");
-        return escaped.replace(urlPattern, function (url) {
-          return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + "</a>";
-        });
+        return escaped.split(/\s+/).map(function (word) {
+          if (word.indexOf("http://") === 0 || word.indexOf("https://") === 0) {
+            return '<a href="' + word + '" target="_blank" rel="noopener noreferrer">' + word + "</a>";
+          }
+          return word;
+        }).join(" ");
       }
 
       function createTaskElement(t) {
@@ -1098,7 +1100,7 @@
         if (lower.includes("где") || lower.includes("проехать") || lower.includes("адрес") || lower.includes("рынк") || lower.includes("аптек") || lower.includes("магазин")) {
           var searchQuery = encodeURIComponent(city + " " + q);
           var mapLink = "https://yandex." + "ru/maps/?text=" + searchQuery;
-          notes.push("🗺 Поиск организации/маршрута на Яндекс Картах:
+          notes.push("🗺 Поиск организации или маршрута на Яндекс Картах:
 " + mapLink);
         }
 
