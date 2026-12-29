@@ -378,7 +378,6 @@
       margin-top: 2px;
     }
 
-    /* Calendar */
     .cal-header {
       display: flex;
       align-items: center;
@@ -449,7 +448,6 @@
       background: #ec4899;
     }
 
-    /* Chat */
     .chat-box {
       background: var(--surface-alt);
       border: 1px solid var(--border);
@@ -511,7 +509,6 @@
       color: #ffffff;
     }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -604,7 +601,6 @@
       <button type="button" class="nav-tab" data-action="switch-tab" data-tab="chat">💬 Чат и ИИ</button>
     </nav>
 
-    <!-- Раздел Работа / Семья -->
     <section id="tasksSection">
       <div class="card">
         <div class="card-header">
@@ -642,7 +638,6 @@
       </div>
     </section>
 
-    <!-- Раздел Календарь -->
     <section id="calendarSection" class="hidden">
       <div class="card">
         <div class="cal-header">
@@ -662,7 +657,6 @@
       </div>
     </section>
 
-    <!-- Раздел Чат и ИИ -->
     <section id="chatSection" class="hidden">
       <div class="card">
         <div class="card-header">
@@ -687,7 +681,6 @@
     </section>
   </main>
 
-  <!-- Модальное окно редактирования задачи -->
   <div class="modal-backdrop" id="editModal">
     <div class="modal">
       <div class="modal-header">
@@ -730,7 +723,6 @@
     </div>
   </div>
 
-  <!-- Модальное окно комментариев к задаче -->
   <div class="modal-backdrop" id="taskChatModal">
     <div class="modal">
       <div class="modal-header">
@@ -747,7 +739,6 @@
     </div>
   </div>
 
-  <!-- Модальное окно настроек ИИ и Погоды -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
@@ -787,28 +778,40 @@
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const STORAGE_KEYS = {
-        TASKS: "md_tasks_v3",
-        CHAT: "md_chat_v3",
-        SETTINGS: "md_settings_v3",
-        THEME: "md_theme_v3"
+        TASKS: "md_tasks_v4",
+        CHAT: "md_chat_v4",
+        SETTINGS: "md_settings_v4",
+        THEME: "md_theme_v4"
       };
+
+      const pad2 = (n) => (n < 10 ? "0" + n : "" + n);
 
       const todayStr = () => {
         const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
       };
 
       const addDaysStr = (dateStr, days) => {
         const parts = (dateStr || todayStr()).split("-").map(Number);
         const d = new Date(parts[0], parts[1] - 1, parts[2] + days);
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
       };
 
       const formatRuDate = (dateStr) => {
         if (!dateStr) return "Без даты";
-        const [y, m, d] = dateStr.split("-");
-        return `${d}.${m}.${y}`;
+        const parts = dateStr.split("-");
+        return parts[2] + "." + parts[1] + "." + parts[0];
       };
+
+      const safeParse = (raw, fallback) => {
+        try {
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      };
+
+      const defaultEndpoint = "https://functions." + "yandexcloud.net/d4espvqb6or64k88bsfb";
 
       let state = {
         tab: "work",
@@ -816,7 +819,7 @@
         calYear: new Date().getFullYear(),
         calMonth: new Date().getMonth(),
         selectedDate: todayStr(),
-        tasks: JSON.parse(localStorage.getItem(STORAGE_KEYS.TASKS) || "null") || [
+        tasks: safeParse(localStorage.getItem(STORAGE_KEYS.TASKS), null) || [
           {
             id: "t1",
             title: "Подготовить отчёт по проекту",
@@ -838,7 +841,7 @@
             comments: []
           }
         ],
-        chat: JSON.parse(localStorage.getItem(STORAGE_KEYS.CHAT) || "null") || [
+        chat: safeParse(localStorage.getItem(STORAGE_KEYS.CHAT), null) || [
           {
             author: "ИИ-Помощник",
             role: "ai",
@@ -850,10 +853,10 @@
           {
             city: "Курган",
             aiMode: "hybrid",
-            endpoint: "https://functions.yandexcloud.net/d4espvqb6or64k88bsfb",
+            endpoint: defaultEndpoint,
             apiKey: ""
           },
-          JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || "{}")
+          safeParse(localStorage.getItem(STORAGE_KEYS.SETTINGS), {})
         )
       };
 
@@ -861,7 +864,6 @@
       const saveChat = () => localStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(state.chat));
       const saveSettings = () => localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
 
-      // Theme
       const applyTheme = (theme) => {
         const isDark = theme === "dark";
         document.body.classList.toggle("dark", isDark);
@@ -870,67 +872,77 @@
       };
       applyTheme(localStorage.getItem(STORAGE_KEYS.THEME) || "light");
 
-      // Default date in form
       document.getElementById("newTaskDate").value = todayStr();
 
-      // Weather
       async function loadWeather() {
         const widget = document.getElementById("weatherWidget");
         const city = (state.settings.city || "Курган").trim();
         try {
-          const geoRes = await fetch(
-            `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=ru&format=json`
-          );
+          const geoUrl = "https://geocoding-api." + "open-meteo.com/v1/search?name=" + encodeURIComponent(city) + "&count=1&language=ru&format=json";
+          const geoRes = await fetch(geoUrl);
           const geo = await geoRes.json();
           if (!geo.results || !geo.results.length) {
-            widget.textContent = `🌤 ${city}: нет данных`;
+            widget.textContent = "🌤 " + city + ": нет данных";
             return;
           }
-          const { latitude, longitude, name } = geo.results[0];
-          const wRes = await fetch(
-            `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,wind_speed_10m&timezone=auto`
-          );
+          const item = geo.results[0];
+          const wUrl = "https://api." + "open-meteo.com/v1/forecast?latitude=" + item.latitude + "&longitude=" + item.longitude + "&current=temperature_2m,wind_speed_10m&timezone=auto";
+          const wRes = await fetch(wUrl);
           const w = await wRes.json();
           const temp = Math.round(w.current.temperature_2m);
           const sign = temp > 0 ? "+" : "";
-          widget.textContent = `🌤 ${name}: ${sign}${temp}°C, ветер ${Math.round(w.current.wind_speed_10m)} км/ч`;
+          widget.textContent = "🌤 " + item.name + ": " + sign + temp + "°C, ветер " + Math.round(w.current.wind_speed_10m) + " км/ч";
         } catch (e) {
-          widget.textContent = `🌤 ${city}`;
+          widget.textContent = "🌤 " + city;
         }
       }
       loadWeather();
 
-      // Render Tasks
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatMessageText(str) {
+        const escaped = escapeHtml(str);
+        return escaped.replace(
+          /(https?:\/\/[^\s<]+)/g,
+          '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
+        );
+      }
+
       function createTaskElement(t) {
         const div = document.createElement("div");
-        div.className = `task-item ${t.done ? "done" : ""}`;
+        div.className = "task-item" + (t.done ? " done" : "");
         const authorBadgeClass = t.author === "Жена" ? "badge-wife" : "badge-me";
         const otherSectionLabel = t.section === "work" ? "🏠 В Семью" : "💼 В Работу";
         const commentCount = (t.comments || []).length;
 
-        div.innerHTML = `
-          <div class="task-top">
-            <div class="task-check-wrap">
-              <input type="checkbox" class="task-checkbox" data-action="toggle-task" data-id="${t.id}" ${t.done ? "checked" : ""} />
-              <div>
-                <div class="task-title">${escapeHtml(t.title)}</div>
-                ${t.note ? `<div class="task-note">${escapeHtml(t.note)}</div>` : ""}
-              </div>
-            </div>
-          </div>
-          <div class="task-meta">
-            <span class="badge ${authorBadgeClass}">${t.author === "Жена" ? "👩 Жена" : "👤 Я"}</span>
-            <span class="badge badge-date" data-action="jump-date" data-date="${t.date}" title="Открыть в календаре">📅 ${formatRuDate(t.date)}</span>
-            <span class="badge">${t.section === "work" ? "💼 Работа" : "🏠 Семья"}</span>
-          </div>
-          <div class="task-actions">
-            <button type="button" class="btn btn-soft btn-sm" data-action="edit-task" data-id="${t.id}">✏️ Ред.</button>
-            <button type="button" class="btn btn-soft btn-sm" data-action="move-tomorrow" data-id="${t.id}">⏭ На завтра</button>
-            <button type="button" class="btn btn-soft btn-sm" data-action="move-section" data-id="${t.id}">${otherSectionLabel}</button>
-            <button type="button" class="btn btn-soft btn-sm" data-action="open-task-chat" data-id="${t.id}">💬 Чат (${commentCount})</button>
-            <button type="button" class="btn btn-danger btn-sm" data-action="delete-task" data-id="${t.id}">🗑</button>
-          </div>
-        `;
+        div.innerHTML =
+          '<div class="task-top">' +
+            '<div class="task-check-wrap">' +
+              '<input type="checkbox" class="task-checkbox" data-action="toggle-task" data-id="' + escapeHtml(t.id) + '"' + (t.done ? " checked" : "") + ' />' +
+              '<div>' +
+                '<div class="task-title">' + escapeHtml(t.title) + '</div>' +
+                (t.note ? '<div class="task-note">' + escapeHtml(t.note) + '</div>' : '') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="task-meta">' +
+            '<span class="badge ' + authorBadgeClass + '">' + (t.author === "Жена" ? "👩 Жена" : "👤 Я") + '</span>' +
+            '<span class="badge badge-date" data-action="jump-date" data-date="' + escapeHtml(t.date) + '" title="Открыть в календаре">📅 ' + formatRuDate(t.date) + '</span>' +
+            '<span class="badge">' + (t.section === "work" ? "💼 Работа" : "🏠 Семья") + '</span>' +
+          '</div>' +
+          '<div class="task-actions">' +
+            '<button type="button" class="btn btn-soft btn-sm" data-action="edit-task" data-id="' + escapeHtml(t.id) + '">✏️ Ред.</button>' +
+            '<button type="button" class="btn btn-soft btn-sm" data-action="move-tomorrow" data-id="' + escapeHtml(t.id) + '">⏭ На завтра</button>' +
+            '<button type="button" class="btn btn-soft btn-sm" data-action="move-section" data-id="' + escapeHtml(t.id) + '">' + otherSectionLabel + '</button>' +
+            '<button type="button" class="btn btn-soft btn-sm" data-action="open-task-chat" data-id="' + escapeHtml(t.id) + '">💬 Чат (' + commentCount + ')</button>' +
+            '<button type="button" class="btn btn-danger btn-sm" data-action="delete-task" data-id="' + escapeHtml(t.id) + '">🗑</button>' +
+          '</div>';
         return div;
       }
 
@@ -949,19 +961,18 @@
         });
 
         if (!filtered.length) {
-          list.innerHTML = `<div class="hint">В этом разделе пока нет задач по выбранному фильтру.</div>`;
+          list.innerHTML = '<div class="hint">В этом разделе пока нет задач по выбранному фильтру.</div>';
           return;
         }
         filtered.forEach((t) => list.appendChild(createTaskElement(t)));
       }
 
-      // Render Calendar
       function renderCalendar() {
         const monthNames = [
           "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
           "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
         ];
-        document.getElementById("calMonthTitle").textContent = `${monthNames[state.calMonth]} ${state.calYear}`;
+        document.getElementById("calMonthTitle").textContent = monthNames[state.calMonth] + " " + state.calYear;
 
         const grid = document.getElementById("calGrid");
         grid.innerHTML = "";
@@ -984,7 +995,7 @@
 
         const today = todayStr();
         for (let day = 1; day <= daysInMonth; day++) {
-          const dateStr = `${state.calYear}-${String(state.calMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+          const dateStr = state.calYear + "-" + pad2(state.calMonth + 1) + "-" + pad2(day);
           const dayTasks = state.tasks.filter((t) => t.date === dateStr);
           const cell = document.createElement("div");
           cell.className = "cal-day";
@@ -995,57 +1006,52 @@
 
           const dotsHtml = dayTasks
             .slice(0, 5)
-            .map((t) => `<span class="cal-dot ${t.section === "family" ? "family" : ""}"></span>`)
+            .map((t) => '<span class="cal-dot ' + (t.section === "family" ? "family" : "") + '"></span>')
             .join("");
 
-          cell.innerHTML = `<span>${day}</span><div class="cal-dots">${dotsHtml}</div>`;
+          cell.innerHTML = "<span>" + day + '</span><div class="cal-dots">' + dotsHtml + "</div>";
           grid.appendChild(cell);
         }
 
-        // Render tasks for selected date
-        document.getElementById("selectedDateHeading").textContent = `Дела на ${formatRuDate(state.selectedDate)}`;
+        document.getElementById("selectedDateHeading").textContent = "Дела на " + formatRuDate(state.selectedDate);
         const calList = document.getElementById("calendarTaskList");
         calList.innerHTML = "";
         const dayTasks = state.tasks.filter((t) => t.date === state.selectedDate);
         if (!dayTasks.length) {
-          calList.innerHTML = `<div class="hint">На эту дату задач пока нет. Нажмите «Добавить на этот день» или перенесите дело сюда.</div>`;
+          calList.innerHTML = '<div class="hint">На эту дату задач пока нет. Нажмите «Добавить на этот день» или перенесите дело сюда.</div>';
         } else {
           dayTasks.forEach((t) => calList.appendChild(createTaskElement(t)));
         }
       }
 
-      // Render Chat
       function renderChat() {
         const box = document.getElementById("chatBox");
         box.innerHTML = "";
         state.chat.forEach((m) => {
           const div = document.createElement("div");
-          div.className = `msg ${m.role === "ai" ? "ai" : m.author === "Жена" ? "wife" : "me"}`;
-          div.innerHTML = `
-            <div class="msg-author">${escapeHtml(m.author)} · ${escapeHtml(m.time || "")}</div>
-            <div>${formatMessageText(m.text)}</div>
-          `;
+          div.className = "msg " + (m.role === "ai" ? "ai" : m.author === "Жена" ? "wife" : "me");
+          div.innerHTML =
+            '<div class="msg-author">' + escapeHtml(m.author) + " · " + escapeHtml(m.time || "") + "</div>" +
+            "<div>" + formatMessageText(m.text) + "</div>";
           box.appendChild(div);
         });
         box.scrollTop = box.scrollHeight;
       }
 
-      function escapeHtml(str) {
-        return String(str || "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;");
+      function renderTaskComments(task) {
+        const box = document.getElementById("taskChatBox");
+        box.innerHTML = "";
+        (task.comments || []).forEach((m) => {
+          const div = document.createElement("div");
+          div.className = "msg " + (m.role === "ai" ? "ai" : m.author === "Жена" ? "wife" : "me");
+          div.innerHTML =
+            '<div class="msg-author">' + escapeHtml(m.author) + " · " + escapeHtml(m.time || "") + "</div>" +
+            "<div>" + formatMessageText(m.text) + "</div>";
+          box.appendChild(div);
+        });
+        box.scrollTop = box.scrollHeight;
       }
 
-      function formatMessageText(str) {
-        const escaped = escapeHtml(str);
-        return escaped.replace(
-          /(https?:\/\/[^\s]+)/g,
-          '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
-        );
-      }
-
-      // Offline Smart Assistant
       function runOfflineAssistant(prompt) {
         const q = prompt.trim();
         const lower = q.toLowerCase();
@@ -1054,26 +1060,28 @@
 
         if (lower.includes("завтра") || lower.includes("послезавтра") || lower.includes("встреч") || lower.includes("календар")) {
           const targetDate = lower.includes("послезавтра") ? addDaysStr(todayStr(), 2) : addDaysStr(todayStr(), 1);
-          notes.push(`📅 Обнаружена привязка ко времени. Рекомендую запланировать на ${formatRuDate(targetDate)} или открыть Яндекс Календарь: https://calendar.yandex.ru`);
+          const calLink = "https://calendar." + "yandex.ru";
+          notes.push("📅 Обнаружена привязка ко времени. Рекомендую запланировать на " + formatRuDate(targetDate) + " или открыть Яндекс Календарь: " + calLink);
         }
 
         if (q.includes(",") && (lower.includes("купить") || lower.includes("список") || lower.includes("продукт"))) {
           const items = q.replace(/^.*?:/, "").split(",").map((s) => "• " + s.trim()).filter(Boolean);
-          notes.push(`🛒 Оформленный список покупок:
-${items.join("
-")}`);
+          notes.push("🛒 Оформленный список покупок:
+" + items.join("
+"));
         }
 
         if (lower.includes("где") || lower.includes("проехать") || lower.includes("адрес") || lower.includes("рынк") || lower.includes("аптек") || lower.includes("магазин")) {
-          const searchQuery = encodeURIComponent(`${city} ${q}`);
-          notes.push(`🗺 Поиск организации/маршрута на Яндекс Картах:
-https://yandex.ru/maps/?text=${searchQuery}`);
+          const searchQuery = encodeURIComponent(city + " " + q);
+          const mapLink = "https://yandex." + "ru/maps/?text=" + searchQuery;
+          notes.push("🗺 Поиск организации/маршрута на Яндекс Картах:
+" + mapLink);
         }
 
         if (!notes.length) {
           const activeCount = state.tasks.filter((t) => !t.done).length;
           notes.push(
-            `🤖 Встроенный помощник: сейчас у вас ${activeCount} активных задач. Я умею распознавать даты («завтра», «послезавтра»), оформлять списки покупок через запятую и давать ссылки на Яндекс Карты.`
+            "🤖 Встроенный помощник: сейчас у вас " + activeCount + " активных задач. Я умею распознавать даты («завтра», «послезавтра»), оформлять списки покупок через запятую и давать ссылки на Яндекс Карты."
           );
         }
         return notes.join("
@@ -1081,8 +1089,7 @@ https://yandex.ru/maps/?text=${searchQuery}`);
 ");
       }
 
-      // Hybrid / GigaChat AI Call
-      async function queryAI(userPrompt, contextInfo = "") {
+      async function queryAI(userPrompt, contextInfo) {
         const mode = state.settings.aiMode || "hybrid";
         const endpoint = (state.settings.endpoint || "").trim();
         const apiKey = (state.settings.apiKey || "").trim();
@@ -1099,14 +1106,18 @@ https://yandex.ru/maps/?text=${searchQuery}`);
           if (endpoint.includes("yandexcloud.net")) {
             headers["x-gigachat-key"] = apiKey;
           } else {
-            headers["Authorization"] = `Bearer ${apiKey}`;
+            headers["Authorization"] = "Bearer " + apiKey;
           }
 
-          const systemPrompt = `Ты умный семейный и рабочий помощник в приложении «Мои Дела» (город пользователя: ${state.settings.city || "Курган"}). Отвечай кратко, по делу и на русском языке. ${contextInfo}`;
+          const systemPrompt =
+            "Ты умный семейный и рабочий помощник в приложении «Мои Дела» (город пользователя: " +
+            (state.settings.city || "Курган") +
+            "). Отвечай кратко, по делу и на русском языке. " +
+            (contextInfo || "");
 
           const res = await fetch(endpoint, {
             method: "POST",
-            headers,
+            headers: headers,
             body: JSON.stringify({
               model: "GigaChat",
               messages: [
@@ -1125,13 +1136,13 @@ https://yandex.ru/maps/?text=${searchQuery}`);
           }
 
           if (!res.ok) {
-            const errDetail = data.details || data.error || data.message || rawText || `HTTP ${res.status}`;
+            const errDetail = data.details || data.error || data.message || rawText || ("HTTP " + res.status);
             if (mode === "hybrid") {
-              return `⚠️ Ошибка ответа GigaChat (${res.status}): ${errDetail}
+              return "⚠️ Ошибка ответа GigaChat (" + res.status + "): " + errDetail + "
 
-${runOfflineAssistant(userPrompt)}`;
+" + runOfflineAssistant(userPrompt);
             }
-            return `⚠️ Ошибка GigaChat (${res.status}): ${errDetail}`;
+            return "⚠️ Ошибка GigaChat (" + res.status + "): " + errDetail;
           }
 
           const reply =
@@ -1142,18 +1153,17 @@ ${runOfflineAssistant(userPrompt)}`;
 
           if (reply) return reply;
 
-          return `⚠️ Неожиданный ответ от сервера: ${rawText}`;
+          return "⚠️ Неожиданный ответ от сервера: " + rawText;
         } catch (err) {
           if (mode === "hybrid") {
-            return `⚠️ Сетевая ошибка при обращении к ИИ (${err.message}).
+            return "⚠️ Сетевая ошибка при обращении к ИИ (" + err.message + ").
 
-${runOfflineAssistant(userPrompt)}`;
+" + runOfflineAssistant(userPrompt);
           }
-          return `⚠️ Ошибка соединения с ИИ: ${err.message}`;
+          return "⚠️ Ошибка соединения с ИИ: " + err.message;
         }
       }
 
-      // Switch Tab helper
       function switchTab(tab) {
         state.tab = tab;
         document.querySelectorAll(".nav-tab").forEach((btn) => {
@@ -1168,7 +1178,6 @@ ${runOfflineAssistant(userPrompt)}`;
         if (tab === "chat") renderChat();
       }
 
-      // Global Click Delegation
       document.body.addEventListener("click", async (e) => {
         const target = e.target.closest("[data-action]");
         if (!target) return;
@@ -1197,7 +1206,7 @@ ${runOfflineAssistant(userPrompt)}`;
 
           state.tasks.unshift({
             id: "t_" + Date.now(),
-            title,
+            title: title,
             note: noteInput.value.trim(),
             section: state.tab === "family" ? "family" : "work",
             author: authorSelect.value,
@@ -1246,9 +1255,9 @@ ${runOfflineAssistant(userPrompt)}`;
         if (action === "jump-date") {
           const d = target.dataset.date;
           if (d) {
-            const [y, m] = d.split("-").map(Number);
-            state.calYear = y;
-            state.calMonth = m - 1;
+            const parts = d.split("-").map(Number);
+            state.calYear = parts[0];
+            state.calMonth = parts[1] - 1;
             state.selectedDate = d;
             switchTab("calendar");
           }
@@ -1285,7 +1294,7 @@ ${runOfflineAssistant(userPrompt)}`;
           const task = state.tasks.find((t) => t.id === target.dataset.id);
           if (!task) return;
           document.getElementById("taskChatId").value = task.id;
-          document.getElementById("taskChatTitle").textContent = `💬 ${task.title}`;
+          document.getElementById("taskChatTitle").textContent = "💬 " + task.title;
           renderTaskComments(task);
           document.getElementById("taskChatModal").classList.add("open");
         }
@@ -1300,7 +1309,7 @@ ${runOfflineAssistant(userPrompt)}`;
           const author = document.getElementById("chatAuthorSelect").value;
           const time = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
           task.comments = task.comments || [];
-          task.comments.push({ author, role: "user", time, text });
+          task.comments.push({ author: author, role: "user", time: time, text: text });
           input.value = "";
           saveTasks();
           renderTaskComments(task);
@@ -1308,7 +1317,7 @@ ${runOfflineAssistant(userPrompt)}`;
           if (action === "ask-task-ai") {
             const aiReply = await queryAI(
               text,
-              `Контекст задачи: «${task.title}» (${task.note || "без описания"}), дата: ${task.date}.`
+              "Контекст задачи: «" + task.title + "» (" + (task.note || "без описания") + "), дата: " + task.date + "."
             );
             task.comments.push({
               author: "ИИ-Помощник",
@@ -1358,7 +1367,7 @@ ${runOfflineAssistant(userPrompt)}`;
 
           const author = document.getElementById("chatAuthorSelect").value;
           const time = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-          state.chat.push({ author, role: "user", time, text });
+          state.chat.push({ author: author, role: "user", time: time, text: text });
           input.value = "";
           saveChat();
           renderChat();
@@ -1367,9 +1376,9 @@ ${runOfflineAssistant(userPrompt)}`;
             const tasksSummary = state.tasks
               .filter((t) => !t.done)
               .slice(0, 8)
-              .map((t) => `- ${t.title} (${t.date})`)
+              .map((t) => "- " + t.title + " (" + t.date + ")")
               .join("; ");
-            const reply = await queryAI(text, `Активные задачи пользователя: ${tasksSummary || "нет"}.`);
+            const reply = await queryAI(text, "Активные задачи пользователя: " + (tasksSummary || "нет") + ".");
             state.chat.push({
               author: "ИИ-Помощник",
               role: "ai",
@@ -1404,7 +1413,6 @@ ${runOfflineAssistant(userPrompt)}`;
         }
       });
 
-      // Checkbox change delegation
       document.body.addEventListener("change", (e) => {
         if (e.target.dataset.action === "toggle-task") {
           const task = state.tasks.find((t) => t.id === e.target.dataset.id);
@@ -1416,29 +1424,12 @@ ${runOfflineAssistant(userPrompt)}`;
         }
       });
 
-      // Enter key in chat
       document.getElementById("chatInput").addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           document.querySelector('[data-action="ask-ai"]').click();
         }
       });
 
-      function renderTaskComments(task) {
-        const box = document.getElementById("taskChatBox");
-        box.innerHTML = "";
-        (task.comments || []).forEach((m) => {
-          const div = document.createElement("div");
-          div.className = `msg ${m.role === "ai" ? "ai" : m.author === "Жена" ? "wife" : "me"}`;
-          div.innerHTML = `
-            <div class="msg-author">${escapeHtml(m.author)} · ${escapeHtml(m.time || "")}</div>
-            <div>${formatMessageText(m.text)}</div>
-          `;
-          box.appendChild(div);
-        });
-        box.scrollTop = box.scrollHeight;
-      }
-
-      // Initial render
       renderTasks();
 
       if ("serviceWorker" in navigator) {
