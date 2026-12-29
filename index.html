@@ -776,44 +776,46 @@
   </div>
 
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const STORAGE_KEYS = {
-        TASKS: "md_tasks_v4",
-        CHAT: "md_chat_v4",
-        SETTINGS: "md_settings_v4",
-        THEME: "md_theme_v4"
+    document.addEventListener("DOMContentLoaded", function () {
+      var STORAGE_KEYS = {
+        TASKS: "md_tasks_v5",
+        CHAT: "md_chat_v5",
+        SETTINGS: "md_settings_v5",
+        THEME: "md_theme_v5"
       };
 
-      const pad2 = (n) => (n < 10 ? "0" + n : "" + n);
+      function pad2(n) {
+        return n < 10 ? "0" + n : "" + n;
+      }
 
-      const todayStr = () => {
-        const d = new Date();
+      function todayStr() {
+        var d = new Date();
         return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
-      };
+      }
 
-      const addDaysStr = (dateStr, days) => {
-        const parts = (dateStr || todayStr()).split("-").map(Number);
-        const d = new Date(parts[0], parts[1] - 1, parts[2] + days);
+      function addDaysStr(dateStr, days) {
+        var parts = (dateStr || todayStr()).split("-").map(Number);
+        var d = new Date(parts[0], parts[1] - 1, parts[2] + days);
         return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
-      };
+      }
 
-      const formatRuDate = (dateStr) => {
+      function formatRuDate(dateStr) {
         if (!dateStr) return "Без даты";
-        const parts = dateStr.split("-");
+        var parts = dateStr.split("-");
         return parts[2] + "." + parts[1] + "." + parts[0];
-      };
+      }
 
-      const safeParse = (raw, fallback) => {
+      function safeParse(raw, fallback) {
         try {
           return raw ? JSON.parse(raw) : fallback;
         } catch (e) {
           return fallback;
         }
-      };
+      }
 
-      const defaultEndpoint = "https://functions." + "yandexcloud.net/d4espvqb6or64k88bsfb";
+      var defaultEndpoint = "https://functions." + "yandexcloud.net/d4espvqb6or64k88bsfb";
 
-      let state = {
+      var state = {
         tab: "work",
         filter: "all",
         calYear: new Date().getFullYear(),
@@ -860,37 +862,43 @@
         )
       };
 
-      const saveTasks = () => localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(state.tasks));
-      const saveChat = () => localStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(state.chat));
-      const saveSettings = () => localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+      function saveTasks() {
+        localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(state.tasks));
+      }
+      function saveChat() {
+        localStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(state.chat));
+      }
+      function saveSettings() {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+      }
 
-      const applyTheme = (theme) => {
-        const isDark = theme === "dark";
+      function applyTheme(theme) {
+        var isDark = theme === "dark";
         document.body.classList.toggle("dark", isDark);
         document.getElementById("themeToggleBtn").textContent = isDark ? "☀️ Светлая" : "🌙 Тёмная";
         localStorage.setItem(STORAGE_KEYS.THEME, theme);
-      };
+      }
       applyTheme(localStorage.getItem(STORAGE_KEYS.THEME) || "light");
 
       document.getElementById("newTaskDate").value = todayStr();
 
       async function loadWeather() {
-        const widget = document.getElementById("weatherWidget");
-        const city = (state.settings.city || "Курган").trim();
+        var widget = document.getElementById("weatherWidget");
+        var city = (state.settings.city || "Курган").trim();
         try {
-          const geoUrl = "https://geocoding-api." + "open-meteo.com/v1/search?name=" + encodeURIComponent(city) + "&count=1&language=ru&format=json";
-          const geoRes = await fetch(geoUrl);
-          const geo = await geoRes.json();
+          var geoUrl = "https://geocoding-api." + "open-meteo.com/v1/search?name=" + encodeURIComponent(city) + "&count=1&language=ru&format=json";
+          var geoRes = await fetch(geoUrl);
+          var geo = await geoRes.json();
           if (!geo.results || !geo.results.length) {
             widget.textContent = "🌤 " + city + ": нет данных";
             return;
           }
-          const item = geo.results[0];
-          const wUrl = "https://api." + "open-meteo.com/v1/forecast?latitude=" + item.latitude + "&longitude=" + item.longitude + "&current=temperature_2m,wind_speed_10m&timezone=auto";
-          const wRes = await fetch(wUrl);
-          const w = await wRes.json();
-          const temp = Math.round(w.current.temperature_2m);
-          const sign = temp > 0 ? "+" : "";
+          var item = geo.results[0];
+          var wUrl = "https://api." + "open-meteo.com/v1/forecast?latitude=" + item.latitude + "&longitude=" + item.longitude + "&current=temperature_2m,wind_speed_10m&timezone=auto";
+          var wRes = await fetch(wUrl);
+          var w = await wRes.json();
+          var temp = Math.round(w.current.temperature_2m);
+          var sign = temp > 0 ? "+" : "";
           widget.textContent = "🌤 " + item.name + ": " + sign + temp + "°C, ветер " + Math.round(w.current.wind_speed_10m) + " км/ч";
         } catch (e) {
           widget.textContent = "🌤 " + city;
@@ -907,19 +915,19 @@
       }
 
       function formatMessageText(str) {
-        const escaped = escapeHtml(str);
-        return escaped.replace(
-          /(https?:\/\/[^\s<]+)/g,
-          '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
-        );
+        var escaped = escapeHtml(str);
+        var urlPattern = new RegExp("(https?:\/\/[^\s<]+)", "g");
+        return escaped.replace(urlPattern, function (url) {
+          return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + "</a>";
+        });
       }
 
       function createTaskElement(t) {
-        const div = document.createElement("div");
+        var div = document.createElement("div");
         div.className = "task-item" + (t.done ? " done" : "");
-        const authorBadgeClass = t.author === "Жена" ? "badge-wife" : "badge-me";
-        const otherSectionLabel = t.section === "work" ? "🏠 В Семью" : "💼 В Работу";
-        const commentCount = (t.comments || []).length;
+        var authorBadgeClass = t.author === "Жена" ? "badge-wife" : "badge-me";
+        var otherSectionLabel = t.section === "work" ? "🏠 В Семью" : "💼 В Работу";
+        var commentCount = (t.comments || []).length;
 
         div.innerHTML =
           '<div class="task-top">' +
@@ -947,12 +955,12 @@
       }
 
       function renderTasks() {
-        const list = document.getElementById("taskList");
+        var list = document.getElementById("taskList");
         list.innerHTML = "";
-        const heading = document.getElementById("sectionHeading");
+        var heading = document.getElementById("sectionHeading");
         heading.textContent = state.tab === "work" ? "💼 Рабочие задачи" : "🏠 Семейные дела";
 
-        const filtered = state.tasks.filter((t) => {
+        var filtered = state.tasks.filter(function (t) {
           if (t.section !== state.tab) return false;
           if (state.filter === "active") return !t.done;
           if (state.filter === "done") return t.done;
@@ -964,49 +972,55 @@
           list.innerHTML = '<div class="hint">В этом разделе пока нет задач по выбранному фильтру.</div>';
           return;
         }
-        filtered.forEach((t) => list.appendChild(createTaskElement(t)));
+        filtered.forEach(function (t) {
+          list.appendChild(createTaskElement(t));
+        });
       }
 
       function renderCalendar() {
-        const monthNames = [
+        var monthNames = [
           "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
           "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
         ];
         document.getElementById("calMonthTitle").textContent = monthNames[state.calMonth] + " " + state.calYear;
 
-        const grid = document.getElementById("calGrid");
+        var grid = document.getElementById("calGrid");
         grid.innerHTML = "";
-        ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].forEach((d) => {
-          const el = document.createElement("div");
+        ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].forEach(function (d) {
+          var el = document.createElement("div");
           el.className = "cal-dow";
           el.textContent = d;
           grid.appendChild(el);
         });
 
-        const firstDay = new Date(state.calYear, state.calMonth, 1).getDay();
-        const offset = firstDay === 0 ? 6 : firstDay - 1;
-        const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+        var firstDay = new Date(state.calYear, state.calMonth, 1).getDay();
+        var offset = firstDay === 0 ? 6 : firstDay - 1;
+        var daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
 
-        for (let i = 0; i < offset; i++) {
-          const empty = document.createElement("div");
+        for (var i = 0; i < offset; i++) {
+          var empty = document.createElement("div");
           empty.className = "cal-day empty";
           grid.appendChild(empty);
         }
 
-        const today = todayStr();
-        for (let day = 1; day <= daysInMonth; day++) {
-          const dateStr = state.calYear + "-" + pad2(state.calMonth + 1) + "-" + pad2(day);
-          const dayTasks = state.tasks.filter((t) => t.date === dateStr);
-          const cell = document.createElement("div");
+        var today = todayStr();
+        for (var day = 1; day <= daysInMonth; day++) {
+          var dateStr = state.calYear + "-" + pad2(state.calMonth + 1) + "-" + pad2(day);
+          var dayTasks = state.tasks.filter(function (t) {
+            return t.date === dateStr;
+          });
+          var cell = document.createElement("div");
           cell.className = "cal-day";
           if (dateStr === today) cell.classList.add("today");
           if (dateStr === state.selectedDate) cell.classList.add("selected");
           cell.dataset.action = "select-cal-day";
           cell.dataset.date = dateStr;
 
-          const dotsHtml = dayTasks
+          var dotsHtml = dayTasks
             .slice(0, 5)
-            .map((t) => '<span class="cal-dot ' + (t.section === "family" ? "family" : "") + '"></span>')
+            .map(function (t) {
+              return '<span class="cal-dot ' + (t.section === "family" ? "family" : "") + '"></span>';
+            })
             .join("");
 
           cell.innerHTML = "<span>" + day + '</span><div class="cal-dots">' + dotsHtml + "</div>";
@@ -1014,21 +1028,25 @@
         }
 
         document.getElementById("selectedDateHeading").textContent = "Дела на " + formatRuDate(state.selectedDate);
-        const calList = document.getElementById("calendarTaskList");
+        var calList = document.getElementById("calendarTaskList");
         calList.innerHTML = "";
-        const dayTasks = state.tasks.filter((t) => t.date === state.selectedDate);
-        if (!dayTasks.length) {
+        var selectedTasks = state.tasks.filter(function (t) {
+          return t.date === state.selectedDate;
+        });
+        if (!selectedTasks.length) {
           calList.innerHTML = '<div class="hint">На эту дату задач пока нет. Нажмите «Добавить на этот день» или перенесите дело сюда.</div>';
         } else {
-          dayTasks.forEach((t) => calList.appendChild(createTaskElement(t)));
+          selectedTasks.forEach(function (t) {
+            calList.appendChild(createTaskElement(t));
+          });
         }
       }
 
       function renderChat() {
-        const box = document.getElementById("chatBox");
+        var box = document.getElementById("chatBox");
         box.innerHTML = "";
-        state.chat.forEach((m) => {
-          const div = document.createElement("div");
+        state.chat.forEach(function (m) {
+          var div = document.createElement("div");
           div.className = "msg " + (m.role === "ai" ? "ai" : m.author === "Жена" ? "wife" : "me");
           div.innerHTML =
             '<div class="msg-author">' + escapeHtml(m.author) + " · " + escapeHtml(m.time || "") + "</div>" +
@@ -1039,10 +1057,10 @@
       }
 
       function renderTaskComments(task) {
-        const box = document.getElementById("taskChatBox");
+        var box = document.getElementById("taskChatBox");
         box.innerHTML = "";
-        (task.comments || []).forEach((m) => {
-          const div = document.createElement("div");
+        (task.comments || []).forEach(function (m) {
+          var div = document.createElement("div");
           div.className = "msg " + (m.role === "ai" ? "ai" : m.author === "Жена" ? "wife" : "me");
           div.innerHTML =
             '<div class="msg-author">' + escapeHtml(m.author) + " · " + escapeHtml(m.time || "") + "</div>" +
@@ -1053,33 +1071,41 @@
       }
 
       function runOfflineAssistant(prompt) {
-        const q = prompt.trim();
-        const lower = q.toLowerCase();
-        const city = state.settings.city || "Курган";
-        const notes = [];
+        var q = prompt.trim();
+        var lower = q.toLowerCase();
+        var city = state.settings.city || "Курган";
+        var notes = [];
 
         if (lower.includes("завтра") || lower.includes("послезавтра") || lower.includes("встреч") || lower.includes("календар")) {
-          const targetDate = lower.includes("послезавтра") ? addDaysStr(todayStr(), 2) : addDaysStr(todayStr(), 1);
-          const calLink = "https://calendar." + "yandex.ru";
+          var targetDate = lower.includes("послезавтра") ? addDaysStr(todayStr(), 2) : addDaysStr(todayStr(), 1);
+          var calLink = "https://calendar." + "yandex.ru";
           notes.push("📅 Обнаружена привязка ко времени. Рекомендую запланировать на " + formatRuDate(targetDate) + " или открыть Яндекс Календарь: " + calLink);
         }
 
         if (q.includes(",") && (lower.includes("купить") || lower.includes("список") || lower.includes("продукт"))) {
-          const items = q.replace(/^.*?:/, "").split(",").map((s) => "• " + s.trim()).filter(Boolean);
+          var colonIdx = q.indexOf(":");
+          var cleanList = colonIdx !== -1 ? q.slice(colonIdx + 1) : q;
+          var items = cleanList.split(",").map(function (s) {
+            return "• " + s.trim();
+          }).filter(function (s) {
+            return s.length > 2;
+          });
           notes.push("🛒 Оформленный список покупок:
 " + items.join("
 "));
         }
 
         if (lower.includes("где") || lower.includes("проехать") || lower.includes("адрес") || lower.includes("рынк") || lower.includes("аптек") || lower.includes("магазин")) {
-          const searchQuery = encodeURIComponent(city + " " + q);
-          const mapLink = "https://yandex." + "ru/maps/?text=" + searchQuery;
+          var searchQuery = encodeURIComponent(city + " " + q);
+          var mapLink = "https://yandex." + "ru/maps/?text=" + searchQuery;
           notes.push("🗺 Поиск организации/маршрута на Яндекс Картах:
 " + mapLink);
         }
 
         if (!notes.length) {
-          const activeCount = state.tasks.filter((t) => !t.done).length;
+          var activeCount = state.tasks.filter(function (t) {
+            return !t.done;
+          }).length;
           notes.push(
             "🤖 Встроенный помощник: сейчас у вас " + activeCount + " активных задач. Я умею распознавать даты («завтра», «послезавтра»), оформлять списки покупок через запятую и давать ссылки на Яндекс Карты."
           );
@@ -1090,16 +1116,16 @@
       }
 
       async function queryAI(userPrompt, contextInfo) {
-        const mode = state.settings.aiMode || "hybrid";
-        const endpoint = (state.settings.endpoint || "").trim();
-        const apiKey = (state.settings.apiKey || "").trim();
+        var mode = state.settings.aiMode || "hybrid";
+        var endpoint = (state.settings.endpoint || "").trim();
+        var apiKey = (state.settings.apiKey || "").trim();
 
         if (mode === "offline" || !endpoint || !apiKey) {
           return runOfflineAssistant(userPrompt);
         }
 
         try {
-          const headers = {
+          var headers = {
             "Content-Type": "application/json"
           };
 
@@ -1109,13 +1135,13 @@
             headers["Authorization"] = "Bearer " + apiKey;
           }
 
-          const systemPrompt =
+          var systemPrompt =
             "Ты умный семейный и рабочий помощник в приложении «Мои Дела» (город пользователя: " +
             (state.settings.city || "Курган") +
             "). Отвечай кратко, по делу и на русском языке. " +
             (contextInfo || "");
 
-          const res = await fetch(endpoint, {
+          var res = await fetch(endpoint, {
             method: "POST",
             headers: headers,
             body: JSON.stringify({
@@ -1127,8 +1153,8 @@
             })
           });
 
-          const rawText = await res.text();
-          let data = {};
+          var rawText = await res.text();
+          var data = {};
           try {
             data = JSON.parse(rawText);
           } catch (_) {
@@ -1136,7 +1162,7 @@
           }
 
           if (!res.ok) {
-            const errDetail = data.details || data.error || data.message || rawText || ("HTTP " + res.status);
+            var errDetail = data.details || data.error || data.message || rawText || ("HTTP " + res.status);
             if (mode === "hybrid") {
               return "⚠️ Ошибка ответа GigaChat (" + res.status + "): " + errDetail + "
 
@@ -1145,7 +1171,7 @@
             return "⚠️ Ошибка GigaChat (" + res.status + "): " + errDetail;
           }
 
-          const reply =
+          var reply =
             data.choices &&
             data.choices[0] &&
             data.choices[0].message &&
@@ -1166,7 +1192,7 @@
 
       function switchTab(tab) {
         state.tab = tab;
-        document.querySelectorAll(".nav-tab").forEach((btn) => {
+        document.querySelectorAll(".nav-tab").forEach(function (btn) {
           btn.classList.toggle("active", btn.dataset.tab === tab);
         });
         document.getElementById("tasksSection").classList.toggle("hidden", tab !== "work" && tab !== "family");
@@ -1178,13 +1204,13 @@
         if (tab === "chat") renderChat();
       }
 
-      document.body.addEventListener("click", async (e) => {
-        const target = e.target.closest("[data-action]");
+      document.body.addEventListener("click", async function (e) {
+        var target = e.target.closest("[data-action]");
         if (!target) return;
-        const action = target.dataset.action;
+        var action = target.dataset.action;
 
         if (action === "toggle-theme") {
-          const next = document.body.classList.contains("dark") ? "light" : "dark";
+          var next = document.body.classList.contains("dark") ? "light" : "dark";
           applyTheme(next);
         }
 
@@ -1193,12 +1219,12 @@
         }
 
         if (action === "add-task") {
-          const titleInput = document.getElementById("newTaskTitle");
-          const noteInput = document.getElementById("newTaskNote");
-          const dateInput = document.getElementById("newTaskDate");
-          const authorSelect = document.getElementById("defaultAuthorSelect");
+          var titleInput = document.getElementById("newTaskTitle");
+          var noteInput = document.getElementById("newTaskNote");
+          var dateInput = document.getElementById("newTaskDate");
+          var authorSelect = document.getElementById("defaultAuthorSelect");
 
-          const title = titleInput.value.trim();
+          var title = titleInput.value.trim();
           if (!title) {
             titleInput.focus();
             return;
@@ -1222,14 +1248,16 @@
 
         if (action === "set-filter") {
           state.filter = target.dataset.filter;
-          document.querySelectorAll("#taskFilters .chip").forEach((c) => {
+          document.querySelectorAll("#taskFilters .chip").forEach(function (c) {
             c.classList.toggle("active", c.dataset.filter === state.filter);
           });
           renderTasks();
         }
 
         if (action === "move-tomorrow") {
-          const task = state.tasks.find((t) => t.id === target.dataset.id);
+          var task = state.tasks.find(function (t) {
+            return t.id === target.dataset.id;
+          });
           if (task) {
             task.date = addDaysStr(task.date || todayStr(), 1);
             saveTasks();
@@ -1238,7 +1266,9 @@
         }
 
         if (action === "move-section") {
-          const task = state.tasks.find((t) => t.id === target.dataset.id);
+          var task = state.tasks.find(function (t) {
+            return t.id === target.dataset.id;
+          });
           if (task) {
             task.section = task.section === "work" ? "family" : "work";
             saveTasks();
@@ -1247,15 +1277,17 @@
         }
 
         if (action === "delete-task") {
-          state.tasks = state.tasks.filter((t) => t.id !== target.dataset.id);
+          state.tasks = state.tasks.filter(function (t) {
+            return t.id !== target.dataset.id;
+          });
           saveTasks();
           state.tab === "calendar" ? renderCalendar() : renderTasks();
         }
 
         if (action === "jump-date") {
-          const d = target.dataset.date;
+          var d = target.dataset.date;
           if (d) {
-            const parts = d.split("-").map(Number);
+            var parts = d.split("-").map(Number);
             state.calYear = parts[0];
             state.calMonth = parts[1] - 1;
             state.selectedDate = d;
@@ -1264,7 +1296,9 @@
         }
 
         if (action === "edit-task") {
-          const task = state.tasks.find((t) => t.id === target.dataset.id);
+          var task = state.tasks.find(function (t) {
+            return t.id === target.dataset.id;
+          });
           if (!task) return;
           document.getElementById("editTaskId").value = task.id;
           document.getElementById("editTaskTitle").value = task.title;
@@ -1276,8 +1310,10 @@
         }
 
         if (action === "save-edit-task") {
-          const id = document.getElementById("editTaskId").value;
-          const task = state.tasks.find((t) => t.id === id);
+          var id = document.getElementById("editTaskId").value;
+          var task = state.tasks.find(function (t) {
+            return t.id === id;
+          });
           if (task) {
             task.title = document.getElementById("editTaskTitle").value.trim() || task.title;
             task.note = document.getElementById("editTaskNote").value.trim();
@@ -1291,7 +1327,9 @@
         }
 
         if (action === "open-task-chat") {
-          const task = state.tasks.find((t) => t.id === target.dataset.id);
+          var task = state.tasks.find(function (t) {
+            return t.id === target.dataset.id;
+          });
           if (!task) return;
           document.getElementById("taskChatId").value = task.id;
           document.getElementById("taskChatTitle").textContent = "💬 " + task.title;
@@ -1300,14 +1338,16 @@
         }
 
         if (action === "send-task-comment" || action === "ask-task-ai") {
-          const id = document.getElementById("taskChatId").value;
-          const task = state.tasks.find((t) => t.id === id);
-          const input = document.getElementById("taskChatInput");
-          const text = input.value.trim();
+          var id = document.getElementById("taskChatId").value;
+          var task = state.tasks.find(function (t) {
+            return t.id === id;
+          });
+          var input = document.getElementById("taskChatInput");
+          var text = input.value.trim();
           if (!task || !text) return;
 
-          const author = document.getElementById("chatAuthorSelect").value;
-          const time = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+          var author = document.getElementById("chatAuthorSelect").value;
+          var time = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
           task.comments = task.comments || [];
           task.comments.push({ author: author, role: "user", time: time, text: text });
           input.value = "";
@@ -1315,7 +1355,7 @@
           renderTaskComments(task);
 
           if (action === "ask-task-ai") {
-            const aiReply = await queryAI(
+            var aiReply = await queryAI(
               text,
               "Контекст задачи: «" + task.title + "» (" + (task.note || "без описания") + "), дата: " + task.date + "."
             );
@@ -1361,24 +1401,28 @@
         }
 
         if (action === "send-chat" || action === "ask-ai") {
-          const input = document.getElementById("chatInput");
-          const text = input.value.trim();
+          var input = document.getElementById("chatInput");
+          var text = input.value.trim();
           if (!text) return;
 
-          const author = document.getElementById("chatAuthorSelect").value;
-          const time = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+          var author = document.getElementById("chatAuthorSelect").value;
+          var time = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
           state.chat.push({ author: author, role: "user", time: time, text: text });
           input.value = "";
           saveChat();
           renderChat();
 
           if (action === "ask-ai") {
-            const tasksSummary = state.tasks
-              .filter((t) => !t.done)
+            var tasksSummary = state.tasks
+              .filter(function (t) {
+                return !t.done;
+              })
               .slice(0, 8)
-              .map((t) => "- " + t.title + " (" + t.date + ")")
+              .map(function (t) {
+                return "- " + t.title + " (" + t.date + ")";
+              })
               .join("; ");
-            const reply = await queryAI(text, "Активные задачи пользователя: " + (tasksSummary || "нет") + ".");
+            var reply = await queryAI(text, "Активные задачи пользователя: " + (tasksSummary || "нет") + ".");
             state.chat.push({
               author: "ИИ-Помощник",
               role: "ai",
@@ -1409,13 +1453,17 @@
         }
 
         if (action === "close-modals") {
-          document.querySelectorAll(".modal-backdrop").forEach((m) => m.classList.remove("open"));
+          document.querySelectorAll(".modal-backdrop").forEach(function (m) {
+            m.classList.remove("open");
+          });
         }
       });
 
-      document.body.addEventListener("change", (e) => {
+      document.body.addEventListener("change", function (e) {
         if (e.target.dataset.action === "toggle-task") {
-          const task = state.tasks.find((t) => t.id === e.target.dataset.id);
+          var task = state.tasks.find(function (t) {
+            return t.id === e.target.dataset.id;
+          });
           if (task) {
             task.done = e.target.checked;
             saveTasks();
@@ -1424,7 +1472,7 @@
         }
       });
 
-      document.getElementById("chatInput").addEventListener("keydown", (e) => {
+      document.getElementById("chatInput").addEventListener("keydown", function (e) {
         if (e.key === "Enter") {
           document.querySelector('[data-action="ask-ai"]').click();
         }
@@ -1433,7 +1481,7 @@
       renderTasks();
 
       if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("sw.js").catch(() => {});
+        navigator.serviceWorker.register("sw.js").catch(function () {});
       }
     });
   </script>
