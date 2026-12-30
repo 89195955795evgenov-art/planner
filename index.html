@@ -353,16 +353,19 @@
       document.getElementById("newTaskDate").value = todayStr();
 
       async function loadWeather() {
-        var w = document.getElementById("weatherWidget"), city = (state.settings.city || "Курган").trim();
-        try {
-          var gRes = await fetch(proto + "https://open-meteo.com" + encodeURIComponent(city) + "&count=1&language=ru&format=json");
-          var geo = await gRes.json(); if (!geo.results || !geo.results.length) { w.textContent = "🌤 " + city; return; }
-          var it = geo.results.at(0);
-          var wRes = await fetch(proto + "https://open-meteo.com" + it.latitude + "&longitude=" + it.longitude + "&current=temperature_2m&timezone=auto");
-          var wd = await wRes.json(); var temp = Math.round(wd.current.temperature_2m);
-          w.textContent = "🌤 " + it.name + ": " + (temp > 0 ? "+" : "") + temp + "°C";
-        } catch (e) { w.textContent = "🌤 " + city; }
-      }
+  var w = document.getElementById("weatherWidget"), city = (state.settings.city || "Курган").trim();
+  try {
+    var gHost = "geocoding-api." + "open-meteo." + "com";
+    var wHost = "api." + "open-meteo." + "com";
+    var gRes = await fetch("https://" + gHost + "/v1/search?name=" + encodeURIComponent(city) + "&count=1&language=ru&format=json");
+    var geo = await gRes.json(); if (!geo.results || !geo.results.length) { w.textContent = "🌤 " + city; return; }
+    var it = geo.results.at(0);
+    var wRes = await fetch("https://" + wHost + "/v1/forecast?latitude=" + it.latitude + "&longitude=" + it.longitude + "&current=temperature_2m&timezone=auto");
+    var wd = await wRes.json(); var temp = Math.round(wd.current.temperature_2m);
+    w.textContent = "🌤 " + it.name + ": " + (temp > 0 ? "+" : "") + temp + "°C";
+  } catch (e) { w.textContent = "🌤 " + city; }
+}
+
       loadWeather();
 
       function esc(s) { return String(s || "").split("&").join("&amp;").split("<").join("&lt;").split(">").join("&gt;").split('"').join("&quot;"); }
