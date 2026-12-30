@@ -157,7 +157,7 @@
       </div>
     </section>
 
-    <section id="calendarSection" class="hidden">
+        <section id="calendarSection" class="hidden">
       <div class="card">
         <div class="cal-header">
           <button type="button" class="btn btn-soft btn-sm" data-action="cal-prev">◀ Пред.</button>
@@ -230,7 +230,7 @@
   </div>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
-      var K = { TASKS: "md_tasks_v10", CHAT: "md_chat_v10", SET: "md_settings_v10", THEME: "md_theme_v10", WHO: "md_who_v10", REV: "md_rev_v10" };
+      var K = { TASKS: "md_tasks_v12", CHAT: "md_chat_v12", SET: "md_settings_v12", THEME: "md_theme_v12", WHO: "md_who_v12", REV: "md_rev_v12" };
       var pad2 = function (n) { return n < 10 ? "0" + n : "" + n; };
       var todayStr = function () { var d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); };
       var addDaysStr = function (s, days) { var p = (s || todayStr()).split("-").map(Number); var d = new Date(p.at(0), p.at(1) - 1, p.at(2) + days); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); };
@@ -242,13 +242,8 @@
       var state = {
         tab: "work", filter: "all", calYear: new Date().getFullYear(), calMonth: new Date().getMonth(), selectedDate: todayStr(),
         who: localStorage.getItem(K.WHO) || "Я", rev: Number(localStorage.getItem(K.REV) || 0), isSyncing: false,
-        tasks: safeParse(localStorage.getItem(K.TASKS), null) || new Array(
-          { id: "t1", title: "Подготовить отчёт по проекту", note: "Сверить цифры до 17:00", section: "work", author: "Я", date: todayStr(), done: false, comments: new Array() },
-          { id: "t2", title: "Купить продукты: молоко, хлеб, сыр, яблоки", note: "Заехать по пути домой", section: "family", author: "Жена", date: todayStr(), done: false, comments: new Array() }
-        ),
-        chat: safeParse(localStorage.getItem(K.CHAT), null) || new Array(
-          { id: "m1", author: "ИИ-Помощник", role: "ai", time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }), text: "Привет! Сообщения и задачи автоматически синхронизируются между вами с женой!" }
-        ),
+        tasks: safeParse(localStorage.getItem(K.TASKS), null) || new Array(),
+        chat: safeParse(localStorage.getItem(K.CHAT), null) || new Array(),
         settings: Object.assign({ city: "Курган", aiMode: "hybrid", endpoint: defaultEp, apiKey: "" }, safeParse(localStorage.getItem(K.SET), {}))
       };
 
@@ -317,7 +312,6 @@
           setSyncStatus(res.ok, res.ok ? "☁️ Синхронизировано" : "⚠️ Ошибка облака");
         } catch (e) { setSyncStatus(false, "⚠️ Офлайн"); }
       }
-
       async function pullCloudState(isInit) {
         if (state.isSyncing) return;
         var ep = (state.settings.endpoint || "").trim(); if (!ep) return;
@@ -370,6 +364,7 @@
         } catch (e) { w.textContent = "🌤 " + city; }
       }
       loadWeather();
+
       function esc(s) { return String(s || "").split("&").join("&amp;").split("<").join("&lt;").split(">").join("&gt;").split('"').join("&quot;"); }
       function appendText(el, text) {
         String(text || "").split("\n").forEach(function (line, li) {
@@ -401,10 +396,9 @@
           if (state.filter === "Я" || state.filter === "Жена") return t.author === state.filter;
           return true;
         });
-        if (!flt.length) { list.innerHTML = '<div class="hint">Задач пока нет.</div>'; return; }
+        if (!flt.length) { list.innerHTML = '<div class="hint">Задач пока нет. Добавьте первую задачу выше!</div>'; return; }
         flt.forEach(function (t) { list.appendChild(createTaskEl(t)); });
       }
-
       function renderCalendar() {
         var months = new Array("Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь");
         document.getElementById("calMonthTitle").textContent = months.at(state.calMonth) + " " + state.calYear;
@@ -440,7 +434,6 @@
       function runOffline(q) {
         var l = q.toLowerCase(), city = state.settings.city || "Курган", res = new Array();
         if (l.includes("завтра") || l.includes("послезавтра") || l.includes("встреч")) res.push("📅 Рекомендую дату: " + formatRuDate(l.includes("послезавтра") ? addDaysStr(todayStr(), 2) : addDaysStr(todayStr(), 1)));
-        if (q.includes(",") && (l.includes("купить") || l.includes("список"))) res.push("🛒 Список:\n" + q.slice(q.indexOf(":") + 1).split(",").map(function (s) { return "• " + s.trim(); }).join("\n"));
         if (l.includes("где") || l.includes("купить") || l.includes("адрес") || l.includes("магазин")) res.push("🗺 Яндекс Карты:\n" + proto + "yandex.ru/maps/?text=" + encodeURIComponent(city + " " + q));
         return res.length ? res.join("\n\n") : "🤖 Встроенный помощник: активных задач — " + state.tasks.filter(function (t) { return !t.done; }).length;
       }
@@ -467,7 +460,6 @@
         if (tab === "calendar") renderCalendar();
         if (tab === "chat") renderChat();
       }
-
       document.body.addEventListener("click", async function (e) {
         var el = e.target.closest("[data-action]"); if (!el) return;
         var act = el.dataset.action;
@@ -481,85 +473,90 @@
         if (act === "switch-tab") switchTab(el.dataset.tab);
         if (act === "add-task") {
           var ti = document.getElementById("newTaskTitle"), title = ti.value.trim(); if (!title) { ti.focus(); return; }
-state.tasks.unshift({ id: "t_" + Date.now(), title: title, note: document.getElementById("newTaskNote").value.trim(), section: state.tab === "family" ? "family" : "work", author: document.getElementById("defaultAuthorSelect").value, date: document.getElementById("newTaskDate").value || todayStr(), done: false, comments: new Array() });
-ti.value = ""; document.getElementById("newTaskNote").value = ""; renderTasks();
-await pushCloudState("Новая задача: " + title);
-}
-if (act === "set-filter") { state.filter = el.dataset.filter; document.querySelectorAll("#taskFilters .chip").forEach(function (c) { c.classList.toggle("active", c.dataset.filter === state.filter); }); renderTasks(); }
-if (act === "move-tomorrow") { var t = state.tasks.find(function (x) { return x.id === el.dataset.id; }); if (t) { t.date = addDaysStr(t.date, 1); state.tab === "calendar" ? renderCalendar() : renderTasks(); await pushCloudState("Перенесено на завтра: " + t.title); } }
-if (act === "move-section") { var t = state.tasks.find(function (x) { return x.id === el.dataset.id; }); if (t) { t.section = t.section === "work" ? "family" : "work"; state.tab === "calendar" ? renderCalendar() : renderTasks(); await pushCloudState("Перемещено: " + t.title); } }
-if (act === "delete-task") { var t = state.tasks.find(function (x) { return x.id === el.dataset.id; }); state.tasks = state.tasks.filter(function (x) { return x.id !== el.dataset.id; }); state.tab === "calendar" ? renderCalendar() : renderTasks(); await pushCloudState("Удалено: " + (t ? t.title : "")); }
-if (act === "jump-date") { var d = el.dataset.date; if (d) { var p = d.split("-").map(Number); state.calYear = p.at(0); state.calMonth = p.at(1) - 1; state.selectedDate = d; switchTab("calendar"); } }
-if (act === "edit-task") {
-var t = state.tasks.find(function (x) { return x.id === el.dataset.id; }); if (!t) return;
-document.getElementById("editTaskId").value = t.id; document.getElementById("editTaskTitle").value = t.title; document.getElementById("editTaskNote").value = t.note || "";
-document.getElementById("editTaskSection").value = t.section; document.getElementById("editTaskAuthor").value = t.author; document.getElementById("editTaskDate").value = t.date || todayStr();
-document.getElementById("editModal").classList.add("open");
-}
-if (act === "save-edit-task") {
-var t = state.tasks.find(function (x) { return x.id === document.getElementById("editTaskId").value; });
-if (t) { t.title = document.getElementById("editTaskTitle").value.trim() || t.title; t.note = document.getElementById("editTaskNote").value.trim(); t.section = document.getElementById("editTaskSection").value; t.author = document.getElementById("editTaskAuthor").value; t.date = document.getElementById("editTaskDate").value || t.date; }
-document.getElementById("editModal").classList.remove("open"); state.tab === "calendar" ? renderCalendar() : renderTasks();
-if (t) await pushCloudState("Изменено: " + t.title);
-}
-if (act === "open-task-chat") {
-var t = state.tasks.find(function (x) { return x.id === el.dataset.id; }); if (!t) return;
-document.getElementById("taskChatId").value = t.id; document.getElementById("taskChatTitle").textContent = "💬 " + t.title; renderTaskComments(t); document.getElementById("taskChatModal").classList.add("open");
-}
-if (act === "send-task-comment" || act === "ask-task-ai") {
-var t = state.tasks.find(function (x) { return x.id === document.getElementById("taskChatId").value; }), inp = document.getElementById("taskChatInput"), txt = inp.value.trim();
-if (!t || !txt) return;
-var au = document.getElementById("chatAuthorSelect").value, tm = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-t.comments = t.comments || new Array(); t.comments.push({ author: au, role: "user", time: tm, text: txt }); inp.value = ""; renderTaskComments(t);
-await pushCloudState("Комментарий к «" + t.title + "»: " + txt);
-if (act === "ask-task-ai") {
-var rep = await queryAI(txt, "Задача: " + t.title);
-t.comments.push({ author: "ИИ-Помощник", role: "ai", time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }), text: rep });
-renderTaskComments(t); await pushCloudState("Ответ ИИ в задаче «" + t.title + "»");
-}
-state.tab === "calendar" ? renderCalendar() : renderTasks();
-}
-if (act === "cal-prev") { state.calMonth--; if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; } renderCalendar(); }
-if (act === "cal-next") { state.calMonth++; if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; } renderCalendar(); }
-if (act === "select-cal-day") { state.selectedDate = el.dataset.date; renderCalendar(); }
-if (act === "quick-add-cal-task") { document.getElementById("newTaskDate").value = state.selectedDate; switchTab("family"); document.getElementById("newTaskTitle").focus(); }
-if (act === "send-chat" || act === "ask-ai") {
-var inp = document.getElementById("chatInput"), txt = inp.value.trim(); if (!txt) return;
-var au = document.getElementById("chatAuthorSelect").value, tm = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-state.chat.push({ id: "m_" + Date.now(), author: au, role: "user", time: tm, text: txt }); inp.value = ""; renderChat();
-await pushCloudState(au + ": " + txt);
-if (act === "ask-ai") {
-var sum = state.tasks.filter(function (x) { return !x.done; }).slice(0, 6).map(function (x) { return x.title + " (" + x.date + ")"; }).join("; ");
-var rep = await queryAI(txt, "Активные дела: " + (sum || "нет"));
-state.chat.push({ id: "m_" + (Date.now() + 1), author: "ИИ-Помощник", role: "ai", time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }), text: rep });
-renderChat(); await pushCloudState("Ответ ИИ в чате");
-}
-}
-if (act === "open-settings") {
-document.getElementById("settingCity").value = state.settings.city || "Курган";
-document.getElementById("settingAiMode").value = state.settings.aiMode || "hybrid";
-document.getElementById("settingEndpoint").value = state.settings.endpoint || "";
-document.getElementById("settingApiKey").value = state.settings.apiKey || "";
-document.getElementById("settingsModal").classList.add("open");
-}
-if (act === "save-settings") {
-state.settings.city = document.getElementById("settingCity").value.trim() || "Курган";
-state.settings.aiMode = document.getElementById("settingAiMode").value;
-state.settings.endpoint = document.getElementById("settingEndpoint").value.trim();
-state.settings.apiKey = document.getElementById("settingApiKey").value.trim();
-localStorage.setItem(K.SET, JSON.stringify(state.settings));
-document.getElementById("settingsModal").classList.remove("open"); loadWeather(); pullCloudState(true);
-}
-if (act === "close-modals") document.querySelectorAll(".modal-backdrop").forEach(function (m) { m.classList.remove("open"); });
-});
-document.body.addEventListener("change", async function (e) {
-if (e.target.dataset.action === "toggle-task") {
-var t = state.tasks.find(function (x) { return x.id === e.target.dataset.id; });
-if (t) { t.done = e.target.checked; state.tab === "calendar" ? renderCalendar() : renderTasks(); await pushCloudState((t.done ? "Выполнено: " : "В работу: ") + t.title); }
-}
-});
-document.getElementById("newTaskTitle").addEventListener("keydown", function (e) { if (e.key === "Enter") document.querySelector('[data-action="add-task"]').click(); });
-document.getElementById("chatInput").addEventListener("keydown", function (e) { if (e.key === "Enter") document.querySelector('[data-action="send-chat"]').click(); });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
-renderTasks(); pullCloudState(true);
-});
+          state.tasks.unshift({ id: "t_" + Date.now(), title: title, note: document.getElementById("newTaskNote").value.trim(), section: state.tab === "family" ? "family" : "work", author: document.getElementById("defaultAuthorSelect").value, date: document.getElementById("newTaskDate").value || todayStr(), done: false, comments: new Array() });
+          ti.value = ""; document.getElementById("newTaskNote").value = ""; renderTasks();
+          await pushCloudState("Новая задача: " + title);
+        }
+        if (act === "set-filter") { state.filter = el.dataset.filter; document.querySelectorAll("#taskFilters .chip").forEach(function (c) { c.classList.toggle("active", c.dataset.filter === state.filter); }); renderTasks(); }
+        if (act === "move-tomorrow") { var t = state.tasks.find(function (x) { return x.id === el.dataset.id; }); if (t) { t.date = addDaysStr(t.date, 1); state.tab === "calendar" ? renderCalendar() : renderTasks(); await pushCloudState("Перенесено на завтра: " + t.title); } }
+        if (act === "move-section") { var t = state.tasks.find(function (x) { return x.id === el.dataset.id; }); if (t) { t.section = t.section === "work" ? "family" : "work"; state.tab === "calendar" ? renderCalendar() : renderTasks(); await pushCloudState("Перемещено: " + t.title); } }
+        if (act === "delete-task") { var t = state.tasks.find(function (x) { return x.id === el.dataset.id; }); state.tasks = state.tasks.filter(function (x) { return x.id !== el.dataset.id; }); state.tab === "calendar" ? renderCalendar() : renderTasks(); await pushCloudState("Удалено: " + (t ? t.title : "")); }
+        if (act === "jump-date") { var d = el.dataset.date; if (d) { var p = d.split("-").map(Number); state.calYear = p.at(0); state.calMonth = p.at(1) - 1; state.selectedDate = d; switchTab("calendar"); } }
+        if (act === "edit-task") {
+          var t = state.tasks.find(function (x) { return x.id === el.dataset.id; }); if (!t) return;
+          document.getElementById("editTaskId").value = t.id; document.getElementById("editTaskTitle").value = t.title; document.getElementById("editTaskNote").value = t.note || "";
+          document.getElementById("editTaskSection").value = t.section; document.getElementById("editTaskAuthor").value = t.author; document.getElementById("editTaskDate").value = t.date || todayStr();
+          document.getElementById("editModal").classList.add("open");
+        }
+        if (act === "save-edit-task") {
+          var t = state.tasks.find(function (x) { return x.id === document.getElementById("editTaskId").value; });
+          if (t) { t.title = document.getElementById("editTaskTitle").value.trim() || t.title; t.note = document.getElementById("editTaskNote").value.trim(); t.section = document.getElementById("editTaskSection").value; t.author = document.getElementById("editTaskAuthor").value; t.date = document.getElementById("editTaskDate").value || t.date; }
+          document.getElementById("editModal").classList.remove("open"); state.tab === "calendar" ? renderCalendar() : renderTasks();
+          if (t) await pushCloudState("Изменено: " + t.title);
+        }
+        if (act === "open-task-chat") {
+          var t = state.tasks.find(function (x) { return x.id === el.dataset.id; }); if (!t) return;
+          document.getElementById("taskChatId").value = t.id; document.getElementById("taskChatTitle").textContent = "💬 " + t.title; renderTaskComments(t); document.getElementById("taskChatModal").classList.add("open");
+        }
+        if (act === "send-task-comment" || act === "ask-task-ai") {
+          var t = state.tasks.find(function (x) { return x.id === document.getElementById("taskChatId").value; }), inp = document.getElementById("taskChatInput"), txt = inp.value.trim();
+          if (!t || !txt) return;
+          var au = document.getElementById("chatAuthorSelect").value, tm = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+          t.comments = t.comments || new Array(); t.comments.push({ author: au, role: "user", time: tm, text: txt }); inp.value = ""; renderTaskComments(t);
+          await pushCloudState("Комментарий к «" + t.title + "»: " + txt);
+          if (act === "ask-task-ai") {
+            var rep = await queryAI(txt, "Задача: " + t.title);
+            t.comments.push({ author: "ИИ-Помощник", role: "ai", time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }), text: rep });
+            renderTaskComments(t); await pushCloudState("Ответ ИИ в задаче «" + t.title + "»");
+          }
+          state.tab === "calendar" ? renderCalendar() : renderTasks();
+        }
+        if (act === "cal-prev") { state.calMonth--; if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; } renderCalendar(); }
+        if (act === "cal-next") { state.calMonth++; if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; } renderCalendar(); }
+        if (act === "select-cal-day") { state.selectedDate = el.dataset.date; renderCalendar(); }
+        if (act === "quick-add-cal-task") { document.getElementById("newTaskDate").value = state.selectedDate; switchTab("family"); document.getElementById("newTaskTitle").focus(); }
+        if (act === "send-chat" || act === "ask-ai") {
+          var inp = document.getElementById("chatInput"), txt = inp.value.trim(); if (!txt) return;
+          var au = document.getElementById("chatAuthorSelect").value, tm = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+          state.chat.push({ id: "m_" + Date.now(), author: au, role: "user", time: tm, text: txt }); inp.value = ""; renderChat();
+          await pushCloudState(au + ": " + txt);
+          if (act === "ask-ai") {
+            var sum = state.tasks.filter(function (x) { return !x.done; }).slice(0, 6).map(function (x) { return x.title + " (" + x.date + ")"; }).join("; ");
+            var rep = await queryAI(txt, "Активные дела: " + (sum || "нет"));
+            state.chat.push({ id: "m_" + (Date.now() + 1), author: "ИИ-Помощник", role: "ai", time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }), text: rep });
+            renderChat(); await pushCloudState("Ответ ИИ в чате");
+          }
+        }
+        if (act === "open-settings") {
+          document.getElementById("settingCity").value = state.settings.city || "Курган";
+          document.getElementById("settingAiMode").value = state.settings.aiMode || "hybrid";
+          document.getElementById("settingEndpoint").value = state.settings.endpoint || "";
+          document.getElementById("settingApiKey").value = state.settings.apiKey || "";
+          document.getElementById("settingsModal").classList.add("open");
+        }
+        if (act === "save-settings") {
+          state.settings.city = document.getElementById("settingCity").value.trim() || "Курган";
+          state.settings.aiMode = document.getElementById("settingAiMode").value;
+          state.settings.endpoint = document.getElementById("settingEndpoint").value.trim();
+          state.settings.apiKey = document.getElementById("settingApiKey").value.trim();
+          localStorage.setItem(K.SET, JSON.stringify(state.settings));
+          document.getElementById("settingsModal").classList.remove("open"); loadWeather(); pullCloudState(true);
+        }
+        if (act === "close-modals") document.querySelectorAll(".modal-backdrop").forEach(function (m) { m.classList.remove("open"); });
+      });
+
+      document.body.addEventListener("change", async function (e) {
+        if (e.target.dataset.action === "toggle-task") {
+          var t = state.tasks.find(function (x) { return x.id === e.target.dataset.id; });
+          if (t) { t.done = e.target.checked; state.tab === "calendar" ? renderCalendar() : renderTasks(); await pushCloudState((t.done ? "Выполнено: " : "В работу: ") + t.title); }
+        }
+      });
+
+      document.getElementById("newTaskTitle").addEventListener("keydown", function (e) { if (e.key === "Enter") document.querySelector('[data-action="add-task"]').click(); });
+      document.getElementById("chatInput").addEventListener("keydown", function (e) { if (e.key === "Enter") document.querySelector('[data-action="send-chat"]').click(); });
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+      renderTasks(); pullCloudState(true);
+    });
+  </script>
+</body>
+</html>
