@@ -1,4 +1,4 @@
-const CACHE_NAME = 'moi-dela-v9';
+const CACHE_NAME = 'moi-dela-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -43,5 +43,15 @@ self.addEventListener('fetch', (e) => {
         return res;
       })
       .catch(() => caches.match(e.request))
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      if (list.length > 0) return list[0].focus();
+      return clients.openWindow('./');
+    })
   );
 });
